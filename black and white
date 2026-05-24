@@ -1,20 +1,19 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 
--- EVENTS
+-- REMOTES
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local ColorRemote = Remotes:WaitForChild("UpdateRPColor")
 local NameRemote = Remotes:WaitForChild("UpdateRPName")
 local BioColorRemote = Remotes:WaitForChild("UpdateBioColor")
-
--- BIO TEXT REMOTE CHANGE (Jo niche waale text ko update karega)
 local BioRemote = Remotes:FindFirstChild("UpdateRPBio") or Remotes:FindFirstChild("UpdateBio") or NameRemote
 
--- SETTINGS (AUTO)
-local NameSpeed = 0.1
-local BlinkingSpeed = 0.4 -- Black & White change hone ki speed (seconds mein)
+-- SPEED SETTINGS
+local NameSpeed = 0.05 -- Text typing speed
+local BlinkingSpeed = 0.3 -- Black & white flashing speed
 
 -- VARIABLES
 local lastNameUpdate = 0
@@ -23,332 +22,186 @@ local isWhite = true
 local charCountName = 1
 local charCountBio = 1
 local Connection
-local WordName = ""
-local WordBio = ""
-local isBioColorRemoteFunction = BioColorRemote:IsA("RemoteFunction")
-local isRunning = false
 
--- ===== GET DISPLAY NAME =====
-local function GetDisplayName()
-    if LocalPlayer and LocalPlayer:FindFirstChild("DisplayName") then
-        return LocalPlayer.DisplayName
-    end
-    return LocalPlayer.Name
-end
-
--- ===== BLACK & WHITE COLORS =====
 local BlackColor = Color3.fromRGB(0, 0, 0)
 local WhiteColor = Color3.fromRGB(255, 255, 255)
 
--- ===== GUI SETUP =====
-local function CreateGUI()
+-- ===== BEAUTIFUL 1-SECOND POPUP NOTIFICATION =====
+local function ShowWelcomeNotification()
     local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "BlinkNameGui"
+    ScreenGui.Name = "BlinkNotifyGui"
     ScreenGui.ResetOnSpawn = false
     ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-    -- Main Frame
-    local MainFrame = Instance.new("Frame")
-    MainFrame.Name = "MainFrame"
-    MainFrame.Size = UDim2.new(0, 500, 0, 260) -- Size thoda bada kiya bio text ke liye
-    MainFrame.Position = UDim2.new(0.5, -250, 0.5, -130)
-    MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-    MainFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
-    MainFrame.BorderSizePixel = 2
-    MainFrame.Parent = ScreenGui
+    -- Notification Frame (Sleek Dark UI)
+    local NotifyFrame = Instance.new("Frame")
+    NotifyFrame.Size = UDim2.new(0, 280, 0, 50)
+    -- Start position below the screen for smooth sliding up animation
+    NotifyFrame.Position = UDim2.new(0.5, -140, 1, 50) 
+    NotifyFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    NotifyFrame.BorderSizePixel = 0
+    NotifyFrame.BackgroundTransparency = 0.1
+    NotifyFrame.Parent = ScreenGui
 
-    -- Close Button (X)
-    local CloseButton = Instance.new("TextButton")
-    CloseButton.Name = "CloseButton"
-    CloseButton.Size = UDim2.new(0, 40, 0, 40)
-    CloseButton.Position = UDim2.new(1, -45, 0, 5)
-    CloseButton.Text = "X"
-    CloseButton.TextSize = 18
-    CloseButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
-    CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-    CloseButton.BorderSizePixel = 0
-    CloseButton.Font = Enum.Font.GothamBold
-    CloseButton.Parent = MainFrame
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = NotifyFrame
 
-    -- ===== RP NAME SECTION =====
-    local NameLabel = Instance.new("TextLabel")
-    NameLabel.Name = "NameLabel"
-    NameLabel.Size = UDim2.new(0, 250, 0, 25)
-    NameLabel.Position = UDim2.new(0, 20, 0, 15)
-    NameLabel.Text = "RP NAME"
-    NameLabel.TextSize = 14
-    NameLabel.BackgroundTransparency = 1
-    NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    NameLabel.Font = Enum.Font.GothamBold
-    NameLabel.TextXAlignment = Enum.TextXAlignment.Left
-    NameLabel.Parent = MainFrame
+    -- White Neon Glow Line at top
+    local TopLine = Instance.new("Frame")
+    TopLine.Size = UDim2.new(1, 0, 0, 2)
+    TopLine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    TopLine.BorderSizePixel = 0
+    TopLine.Parent = NotifyFrame
+    Instance.new("UICorner").Parent = TopLine
 
-    -- RP Name TextBox
-    local NameTextBox = Instance.new("TextBox")
-    NameTextBox.Name = "NameTextBox"
-    NameTextBox.Size = UDim2.new(0, 280, 0, 35)
-    NameTextBox.Position = UDim2.new(0, 20, 0, 40)
-    NameTextBox.PlaceholderText = "Enter Name..."
-    NameTextBox.Text = GetDisplayName()
-    NameTextBox.TextSize = 14
-    NameTextBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    NameTextBox.TextColor3 = Color3.fromRGB(0, 0, 0)
-    NameTextBox.BorderSizePixel = 0
-    NameTextBox.ClearTextOnFocus = false
-    NameTextBox.Parent = MainFrame
+    -- Welcome Text Label
+    local TextLabel = Instance.new("TextLabel")
+    TextLabel.Size = UDim2.new(1, 0, 1, -2)
+    TextLabel.Position = UDim2.new(0, 0, 0, 2)
+    TextLabel.Text = "⚡ Welcome By Kim_DawudeX"
+    TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    TextLabel.TextSize = 13
+    TextLabel.Font = Enum.Font.GothamBold
+    TextLabel.BackgroundTransparency = 1
+    TextLabel.Parent = NotifyFrame
 
-    -- ===== INFO / BIO SECTION =====
-    local BioLabel = Instance.new("TextLabel")
-    BioLabel.Name = "BioLabel"
-    BioLabel.Size = UDim2.new(0, 250, 0, 25)
-    BioLabel.Position = UDim2.new(0, 20, 0, 80)
-    BioLabel.Text = "INFO / BIO (NICHE WAALA TEXT)"
-    BioLabel.TextSize = 14
-    BioLabel.BackgroundTransparency = 1
-    BioLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    BioLabel.Font = Enum.Font.GothamBold
-    BioLabel.TextXAlignment = Enum.TextXAlignment.Left
-    BioLabel.Parent = MainFrame
+    -- Slide Up Animation
+    local slideIn = TweenService:Create(NotifyFrame, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, -140, 0.85, 0)})
+    slideIn:Play()
 
-    -- Bio TextBox
-    local BioTextBox = Instance.new("TextBox")
-    BioTextBox.Name = "BioTextBox"
-    BioTextBox.Size = UDim2.new(0, 280, 0, 35)
-    BioTextBox.Position = UDim2.new(0, 20, 0, 105)
-    BioTextBox.PlaceholderText = "Enter Bio text here..."
-    BioTextBox.Text = "Bio Goes Here..."
-    BioTextBox.TextSize = 14
-    BioTextBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    BioTextBox.TextColor3 = Color3.fromRGB(0, 0, 0)
-    BioTextBox.BorderSizePixel = 0
-    BioTextBox.ClearTextOnFocus = false
-    BioTextBox.Parent = MainFrame
+    -- Wait 1.5 seconds (Stay on screen)
+    task.wait(1.5)
 
-    -- Color Preview Box
-    local NameColorBox = Instance.new("Frame")
-    NameColorBox.Name = "NameColorBox"
-    NameColorBox.Size = UDim2.new(0, 130, 0, 100)
-    NameColorBox.Position = UDim2.new(0, 330, 0, 40)
-    NameColorBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    NameColorBox.BorderSizePixel = 2
-    NameColorBox.BorderColor3 = Color3.fromRGB(255, 255, 255)
-    NameColorBox.Parent = MainFrame
+    -- Slide Down and Fade Out Animation
+    local slideOut = TweenService:Create(NotifyFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, -140, 1, 50), BackgroundTransparency = 1})
+    local textFade = TweenService:Create(TextLabel, TweenInfo.new(0.2), {TextTransparency = 1})
+    local lineFade = TweenService:Create(TopLine, TweenInfo.new(0.2), {BackgroundTransparency = 1})
+    
+    slideOut:Play()
+    textFade:Play()
+    lineFade:Play()
 
-    -- Status Label
-    local StatusLabel = Instance.new("TextLabel")
-    StatusLabel.Name = "StatusLabel"
-    StatusLabel.Size = UDim2.new(0, 460, 0, 20)
-    StatusLabel.Position = UDim2.new(0, 20, 0, 150)
-    StatusLabel.Text = "✅ Blinking active on Name & Bio!"
-    StatusLabel.TextSize = 12
-    StatusLabel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-    StatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    StatusLabel.BorderSizePixel = 0
-    StatusLabel.Parent = MainFrame
-
-    -- ===== SPEED SECTION =====
-    local SpeedLabel = Instance.new("TextLabel")
-    SpeedLabel.Name = "SpeedLabel"
-    SpeedLabel.Size = UDim2.new(0, 460, 0, 20)
-    SpeedLabel.Position = UDim2.new(0, 20, 0, 175)
-    SpeedLabel.Text = "⚡ Text Change Speed: 0.1s"
-    SpeedLabel.TextSize = 11
-    SpeedLabel.BackgroundTransparency = 1
-    SpeedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
-    SpeedLabel.BorderSizePixel = 0
-    SpeedLabel.TextXAlignment = Enum.TextXAlignment.Left
-    SpeedLabel.Parent = MainFrame
-
-    -- Speed Input
-    local SpeedInput = Instance.new("TextBox")
-    SpeedInput.Name = "SpeedInput"
-    SpeedInput.Size = UDim2.new(0, 460, 0, 25)
-    SpeedInput.Position = UDim2.new(0, 20, 0, 195)
-    SpeedInput.PlaceholderText = "Enter speed (0.01 - 1.0 seconds)"
-    SpeedInput.Text = "0.1"
-    SpeedInput.TextSize = 12
-    SpeedInput.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-    SpeedInput.TextColor3 = Color3.fromRGB(255, 255, 255)
-    SpeedInput.BorderColor3 = Color3.fromRGB(255, 255, 255)
-    SpeedInput.BorderSizePixel = 1
-    SpeedInput.Parent = MainFrame
-
-    -- Stop Button
-    local StopButton = Instance.new("TextButton")
-    StopButton.Name = "StopButton"
-    StopButton.Size = UDim2.new(0, 220, 0, 30)
-    StopButton.Position = UDim2.new(0, 20, 0, 225)
-    StopButton.Text = "⏹ Stop"
-    StopButton.TextSize = 13
-    StopButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
-    StopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-    StopButton.BorderSizePixel = 0
-    StopButton.Font = Enum.Font.GothamBold
-    StopButton.Parent = MainFrame
-
-    -- Start Button
-    local StartButton = Instance.new("TextButton")
-    StartButton.Name = "StartButton"
-    StartButton.Size = UDim2.new(0, 220, 0, 30)
-    StartButton.Position = UDim2.new(0, 260, 0, 225)
-    StartButton.Text = "▶ Start"
-    StartButton.TextSize = 13
-    StartButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    StartButton.TextColor3 = Color3.fromRGB(0, 0, 0)
-    StartButton.BorderSizePixel = 0
-    StartButton.Font = Enum.Font.GothamBold
-    StartButton.Parent = MainFrame
-
-    return ScreenGui, MainFrame, NameTextBox, BioTextBox, NameColorBox,
-           StopButton, StartButton, CloseButton, StatusLabel, SpeedLabel, SpeedInput
+    -- Destroy UI completely after animation finishes
+    slideOut.Completed:Connect(function()
+        ScreenGui:Destroy()
+    end)
 end
 
--- ===== CREATE GUI =====
-local ScreenGui, MainFrame, NameTextBox, BioTextBox, NameColorBox,
-      StopButton, StartButton, CloseButton, StatusLabel, SpeedLabel, SpeedInput = CreateGUI()
+-- ===== GAME MENU INPUT TARGET SYSTEM =====
+local function GetActiveGameTextBoxes()
+    local playerGui = LocalPlayer:WaitForChild("PlayerGui", 5)
+    local targetNameBox, targetBioBox = nil, nil
+    
+    if playerGui then
+        for _, gui in pairs(playerGui:GetChildren()) do
+            if gui:IsA("ScreenGui") and gui.Name ~= "BlinkNotifyGui" then
+                local foundBoxes = {}
+                for _, child in pairs(gui:GetDescendants()) do
+                    if child:IsA("TextBox") then
+                        table.insert(foundBoxes, child)
+                    end
+                end
+                
+                if #foundBoxes >= 2 then
+                    table.sort(foundBoxes, function(a, b)
+                        return a.AbsolutePosition.Y < b.AbsolutePosition.Y
+                    end)
+                    targetNameBox = foundBoxes[1]
+                    targetBioBox = foundBoxes[2]
+                    break
+                elseif #foundBoxes == 1 then
+                    targetNameBox = foundBoxes[1]
+                end
+            end
+        end
+    end
+    return targetNameBox, targetBioBox
+end
 
--- ===== BLINKING & TYPING FUNCTION =====
-local function StartBlinking()
-    WordName = NameTextBox.Text ~= "" and NameTextBox.Text or GetDisplayName()
-    WordBio = BioTextBox.Text ~= "" and BioTextBox.Text or "Bio Goes Here..."
-    
-    charCountName = 1
-    charCountBio = 1
-    
-    if Connection then
-        Connection:Disconnect()
-    end
-    
+local GameNameBox, GameBioBox = GetActiveGameTextBoxes()
+
+-- ===== CORE ENGINE =====
+local function StartBlinkingEngine()
+    if Connection then Connection:Disconnect() end
     _G.BlinkStop = false
-    isRunning = true
     
-    if StatusLabel and StatusLabel.Parent then
-        StatusLabel.Text = "✅ Blinking: Name & Bio Active"
+    local currentWordName = ""
+    local currentWordBio = ""
+    
+    if GameNameBox then
+        GameNameBox:GetPropertyChangedSignal("Text"):Connect(function()
+            if GameNameBox.Text ~= "" and not GameNameBox.Text:find("here") then
+                currentWordName = GameNameBox.Text
+                charCountName = 1
+            end
+        end)
+        currentWordName = GameNameBox.Text
+    end
+
+    if GameBioBox then
+        GameBioBox:GetPropertyChangedSignal("Text"):Connect(function()
+            if GameBioBox.Text ~= "" and not GameBioBox.Text:find("here") then
+                currentWordBio = GameBioBox.Text
+                charCountBio = 1
+            end
+        end)
+        currentWordBio = GameBioBox.Text
     end
     
+    if currentWordName == "" or currentWordName:find("here") then currentWordName = LocalPlayer.DisplayName or LocalPlayer.Name end
+    if currentWordBio == "" or currentWordBio:find("here") then currentWordBio = "Active Profile" end
+
+    -- MAIN LOOP
     Connection = RunService.Heartbeat:Connect(function(dt)
         if _G.BlinkStop then
-            if Connection then
-                Connection:Disconnect()
-                Connection = nil
-            end
-            isRunning = false
+            if Connection then Connection:Disconnect() Connection = nil end
             return
         end
 
-        -- ===== 1. COLOR BLINKING SYSTEM (BOTH SAME TIME) =====
+        -- 1. LIVE COLOR FLASHING
         blinkTimer = blinkTimer + dt
         if blinkTimer >= BlinkingSpeed then
             blinkTimer = 0
             isWhite = not isWhite
-            
             local CurrentColor = isWhite and WhiteColor or BlackColor
             
-            -- UI Color box update
-            if NameColorBox and NameColorBox.Parent then
-                NameColorBox.BackgroundColor3 = CurrentColor
-            end
-            
-            -- RP NAME COLOR (UPAR WALA)
+            pcall(function() ColorRemote:FireServer(CurrentColor) end)
             pcall(function()
-                ColorRemote:FireServer(CurrentColor)
-            end)
-
-            -- BIO COLOR (NICHE WALA)
-            pcall(function()
-                if isBioColorRemoteFunction then
-                    BioColorRemote:InvokeServer(CurrentColor)
-                else
-                    BioColorRemote:FireServer(CurrentColor)
+                if BioColorRemote:IsA("RemoteFunction") then 
+                    BioColorRemote:InvokeServer(CurrentColor) 
+                else 
+                    BioColorRemote:FireServer(CurrentColor) 
                 end
             end)
         end
 
-        -- ===== 2. TEXT CHANGING/TYPING SYSTEM (BOTH) =====
+        -- 2. LIVE TYPING ENGINE
         lastNameUpdate = lastNameUpdate + dt
         if lastNameUpdate >= NameSpeed then
             lastNameUpdate = 0
             
-            -- Upar waale Name ke liye text typing
-            if WordName ~= "" then
-                local DisplayTextName = string.sub(WordName, 1, charCountName)
-                pcall(function()
-                    NameRemote:FireServer(DisplayTextName)
-                end)
-                charCountName = (charCountName >= #WordName) and 1 or (charCountName + 1)
+            if currentWordName ~= "" then
+                local DisplayTextName = string.sub(currentWordName, 1, charCountName)
+                pcall(function() NameRemote:FireServer(DisplayTextName) end)
+                charCountName = (charCountName >= #currentWordName) and 1 or (charCountName + 1)
             end
 
-            -- Niche waale Bio ke liye text typing (Badal-badal kar chalega)
-            if WordBio ~= "" and BioRemote then
-                local DisplayTextBio = string.sub(WordBio, 1, charCountBio)
+            if currentWordBio ~= "" and BioRemote then
+                local DisplayTextBio = string.sub(currentWordBio, 1, charCountBio)
                 pcall(function()
-                    if BioRemote:IsA("RemoteFunction") then
-                        BioRemote:InvokeServer(DisplayTextBio)
-                    else
-                        BioRemote:FireServer(DisplayTextBio)
+                    if BioRemote:IsA("RemoteFunction") then 
+                        BioRemote:InvokeServer(DisplayTextBio) 
+                    else 
+                        BioRemote:FireServer(DisplayTextBio) 
                     end
                 end)
-                charCountBio = (charCountBio >= #WordBio) and 1 or (charCountBio + 1)
+                charCountBio = (charCountBio >= #currentWordBio) and 1 or (charCountBio + 1)
             end
         end
     end)
 end
 
--- ===== SPEED INPUT EVENT =====
-SpeedInput.FocusLost:Connect(function()
-    local speedValue = tonumber(SpeedInput.Text)
-    if speedValue then
-        speedValue = math.clamp(speedValue, 0.01, 1.0)
-        NameSpeed = speedValue
-        SpeedInput.Text = tostring(speedValue)
-        SpeedLabel.Text = "⚡ Text Change Speed: " .. speedValue .. "s"
-    else
-        SpeedInput.Text = tostring(NameSpeed)
-    end
-end)
-
--- ===== BUTTON EVENTS =====
-StartButton.MouseButton1Click:Connect(function()
-    StartBlinking()
-end)
-
-StopButton.MouseButton1Click:Connect(function()
-    _G.BlinkStop = true
-    isRunning = false
-    if StatusLabel and StatusLabel.Parent then
-        StatusLabel.Text = "⏸ Paused"
-    end
-end)
-
-CloseButton.MouseButton1Click:Connect(function()
-    task.wait(0.2)
-    ScreenGui:Destroy()
-end)
-
--- ===== TEXTBOX EVENTS =====
-NameTextBox.FocusLost:Connect(function()
-    if NameTextBox.Text ~= "" and NameTextBox.Text ~= WordName then
-        WordName = NameTextBox.Text
-        charCountName = 1
-    end
-end)
-
-BioTextBox.FocusLost:Connect(function()
-    if BioTextBox.Text ~= "" and BioTextBox.Text ~= WordBio then
-        WordBio = BioTextBox.Text
-        charCountBio = 1
-    end
-end)
-
--- Auto start
-StartBlinking()
-
--- Cleanup
-script.AncestryChanged:Connect(function()
-    if not script.Parent then
-        _G.BlinkStop = true
-        if Connection then
-            Connection:Disconnect()
-        end
-    end
-end)
+-- Run both Pop-up and Engine
+task.spawn(ShowWelcomeNotification)
+StartBlinkingEngine()
